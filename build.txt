@@ -1,0 +1,13 @@
+displayName = Classical Music
+author = Schrodinger'sCat
+version = 1.0.0
+homepage =
+description = Experience Terraria with a soundtrack of carefully selected (mostly) classical pieces chosen to match each biome, boss, and event! Note on cross-compatibility: This mod replaces Terraria's vanilla music soundtrack rather than adding new music-selection logic. As a result, it is generally compatible with most content mods, including those that add new biomes, bosses, and events with their own soundtracks. However, compatibility is not guaranteed. Mods that also modify or replace Terraria's vanilla music may conflict, depending on how they implement their music system.
+modReferences =
+modDependencies =
+sortAfter =
+sortBefore =
+side = Client
+
+# Increase this if you target a specific tModLoader/game version explicitly.
+# Leave blank to let tModLoader infer it from the version you build with.
