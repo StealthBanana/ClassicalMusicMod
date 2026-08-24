@@ -133,6 +133,7 @@ namespace ClassicalMusicMod.Common.Systems
                     }
                     catch
                     {
+                        // If this fails one frame, it'll simply try again next frame.
                     }
                 }
             }
@@ -249,7 +250,7 @@ namespace ClassicalMusicMod.Common.Systems
                 }
                 catch (IOException)
                 {
-                    continue;
+                    continue; 
                 }
 
                 var memoryStream = new MemoryStream(data);
@@ -276,7 +277,7 @@ namespace ClassicalMusicMod.Common.Systems
 
                 if (!File.Exists(path))
                 {
-                    TrackMappingConfig defaultConfig = BuildDefaultConfig();
+                    TrackMappingConfig defaultConfig = LoadBundledDefaultConfig() ?? BuildEmptyDefaultConfig();
                     File.WriteAllText(path, JsonConvert.SerializeObject(defaultConfig, Formatting.Indented));
                     Mod.Logger.Info($"[ClassicalMusicMod] Created default config at {path}. " +
                         "Edit it and reload the mod (or restart) to hear your music.");
@@ -289,7 +290,7 @@ namespace ClassicalMusicMod.Common.Systems
                 if (loaded?.Tracks == null)
                 {
                     Mod.Logger.Warn($"[ClassicalMusicMod] {ConfigFileName} was empty or invalid JSON - using vanilla music only.");
-                    return BuildDefaultConfig();
+                    return BuildEmptyDefaultConfig();
                 }
 
                 return loaded;
@@ -298,11 +299,26 @@ namespace ClassicalMusicMod.Common.Systems
             {
                 Mod.Logger.Error($"[ClassicalMusicMod] Failed to read or create {ConfigFileName} - " +
                     "using vanilla music only. Error details:", ex);
-                return BuildDefaultConfig();
+                return BuildEmptyDefaultConfig();
+            }
+        }
+        private TrackMappingConfig LoadBundledDefaultConfig()
+        {
+            try
+            {
+                using Stream stream = ModContent.OpenRead($"tmod:{Mod.Name}/Assets/DefaultTrackMapping.json", newFileStream: true);
+                using var reader = new StreamReader(stream);
+                string json = reader.ReadToEnd();
+                TrackMappingConfig config = JsonConvert.DeserializeObject<TrackMappingConfig>(json);
+                return config?.Tracks != null ? config : null;
+            }
+            catch
+            {
+                return null; // no bundled default shipped with this build. caller falls back
             }
         }
 
-        private static TrackMappingConfig BuildDefaultConfig()
+        private static TrackMappingConfig BuildEmptyDefaultConfig()
         {
             var config = new TrackMappingConfig();
 
