@@ -1,0 +1,17 @@
+Experience Terraria with a soundtrack of carefully selected (mostly) classical pieces chosen to match each biome, boss, and event!
+
+[h2]Features[/h2]
+[list]
+[*]Replaces the music for biomes, weather, events, bosses, towns, the main menu and the credits.
+[*]Every track can be changed in-game: [b]Settings > Mod Configuration > Classical Music[/b] (in a world), or [b]Workshop > Manage Mods > Mod Configuration[/b] (main menu). Pick any of the included songs, or "Vanilla" to keep the original. Changes apply instantly, no reload needed.
+[*]A single switch turns all classical music off (and back on) without disabling the mod.
+[*]Alternate and "Otherworldly" versions of tracks follow their main track, so vanilla music doesn't sneak back in.
+[*]Music Boxes still record and play the replaced tracks.
+[*]Client-side: every player picks their own music, and it works fine in multiplayer.
+[/list]
+
+[h2]Updating from 1.0.x?[/h2]
+Your old settings from [i]ClassicalMusicMod_TrackMapping.json[/i] are imported automatically the first time you launch this version. Editing JSON files is no longer needed.
+
+[h2]Compatibility[/h2]
+This mod replaces Terraria's vanilla soundtrack rather than adding new music-selection logic. As a result, it works with most content mods, including those that add new biomes, bosses, and events with their own soundtracks. Compatibility isn't guaranteed, though: mods that also modify or replace Terraria's vanilla music may conflict, depending on how they implement their music system.

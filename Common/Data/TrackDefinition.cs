@@ -1,79 +1,60 @@
-using System.Collections.Generic;
-using Terraria.ID;
+using System;
+using ClassicalMusicMod.Common.Configs;
 
 namespace ClassicalMusicMod.Common.Data
 {
-    public static class TrackCatalog
-    {
-        public static readonly Dictionary<string, short> Definitions = new()
-        {
-            ["OverworldDay"] = MusicID.OverworldDay,
-            ["Night"] = MusicID.Night,
-            ["Eerie"] = MusicID.Eerie,
-            ["AltOverworldDay"] = MusicID.AltOverworldDay,
-            ["DayRemix"] = MusicID.DayRemix,
+	/// <summary>
+	/// One vanilla music track that players can pick a song for in the config menu.
+	/// <para/>
+	/// <see cref="Key"/> is both the name of the field in <see cref="MusicConfig"/> and the "Key" used by the
+	/// old v1.0.x JSON file, which is what lets old settings be imported automatically.
+	/// <see cref="Get"/>/<see cref="Set"/> read and write that config field directly, so a typo is a compile error
+	/// instead of a silent bug.
+	/// </summary>
+	public sealed class TrackDefinition
+	{
+		public string Key { get; }
 
-            ["TheHallow"] = MusicID.TheHallow,
-            ["Ocean"] = MusicID.Ocean,
-            ["OceanNight"] = MusicID.OceanNight,
-            ["Desert"] = MusicID.Desert,
-            ["Jungle"] = MusicID.Jungle,
-            ["JungleNight"] = MusicID.JungleNight,
-            ["JungleUnderground"] = MusicID.JungleUnderground,
-            ["Graveyard"] = MusicID.Graveyard,
-            ["Snow"] = MusicID.Snow,
-            ["Ice"] = MusicID.Ice,
-            ["WindyDay"] = MusicID.WindyDay,
+		/// <summary>The vanilla <see cref="Terraria.ID.MusicID"/> this entry replaces.</summary>
+		public short MusicId { get; }
 
-            ["Temple"] = MusicID.Temple,
-            ["Dungeon"] = MusicID.Dungeon,
-            ["Mushrooms"] = MusicID.Mushrooms,
-            ["Corruption"] = MusicID.Corruption,
-            ["Crimson"] = MusicID.Crimson,
-            ["UndergroundCorruption"] = MusicID.UndergroundCorruption,
-            ["UndergroundCrimson"] = MusicID.UndergroundCrimson,
-            ["UndergroundHallow"] = MusicID.UndergroundHallow,
-            ["UndergroundDesert"] = MusicID.UndergroundDesert,
-            ["Underground"] = MusicID.Underground,
-            ["AltUnderground"] = MusicID.AltUnderground,
+		public Func<MusicConfig, Song> Get { get; }
 
-            ["Sandstorm"] = MusicID.Sandstorm,
-            ["Hell"] = MusicID.Hell,
-            ["Eclipse"] = MusicID.Eclipse,
-            ["Space"] = MusicID.Space,
-            ["SpaceDay"] = MusicID.SpaceDay,
-            ["Shimmer"] = MusicID.Shimmer,
-            ["Rain"] = MusicID.Rain,
-            ["MorningRain"] = MusicID.MorningRain,
-            ["Monsoon"] = MusicID.Monsoon,
+		public Action<MusicConfig, Song> Set { get; }
 
-            ["PumpkinMoon"] = MusicID.PumpkinMoon,
-            ["FrostMoon"] = MusicID.FrostMoon,
-            ["SlimeRain"] = MusicID.SlimeRain,
-            ["GoblinInvasion"] = MusicID.GoblinInvasion,
-            ["PirateInvasion"] = MusicID.PirateInvasion,
-            ["OldOnesArmy"] = MusicID.OldOnesArmy,
+		public TrackDefinition(string key, short musicId, Func<MusicConfig, Song> get, Action<MusicConfig, Song> set)
+		{
+			Key = key;
+			MusicId = musicId;
+			Get = get;
+			Set = set;
+		}
+	}
 
-            ["Boss1"] = MusicID.Boss1,
-            ["Boss2"] = MusicID.Boss2,
-            ["Boss3"] = MusicID.Boss3,
-            ["Boss4"] = MusicID.Boss4,
-            ["Boss5"] = MusicID.Boss5,
-            ["DukeFishron"] = MusicID.DukeFishron,
-            ["QueenSlime"] = MusicID.QueenSlime,
-            ["Deerclops"] = MusicID.Deerclops,
-            ["Plantera"] = MusicID.Plantera,
-            ["MartianMadness"] = MusicID.MartianMadness,
-            ["TheTowers"] = MusicID.TheTowers,
-            ["EmpressOfLight"] = MusicID.EmpressOfLight,
-            ["LunarBoss"] = MusicID.LunarBoss,
+	/// <summary>
+	/// A vanilla track with no setting of its own. It plays whatever song its "main" track plays,
+	/// e.g. the alternate Overworld Day theme follows Overworld Day, and Otherworldly Night follows Night.
+	/// </summary>
+	public sealed class AlternateTrack
+	{
+		/// <summary>The vanilla music ID that gets redirected.</summary>
+		public short MusicId { get; }
 
-            ["TownDay"] = MusicID.TownDay,
-            ["TownNight"] = MusicID.TownNight,
+		/// <summary>The vanilla music ID whose song it borrows.</summary>
+		public short FollowsMusicId { get; }
 
-            ["Title"] = MusicID.Title,
-            ["MenuMusic"] = MusicID.MenuMusic,
-            ["Credits"] = MusicID.Credits,
-        };
-    }
+		/// <summary>
+		/// True when this isn't really a separate song, just a second copy of the same one
+		/// (the looping half of the main menu theme). Those always follow, even when the
+		/// "Replace alternate &amp; Otherworldly tracks" option is off.
+		/// </summary>
+		public bool AlwaysFollow { get; }
+
+		public AlternateTrack(short musicId, short followsMusicId, bool alwaysFollow = false)
+		{
+			MusicId = musicId;
+			FollowsMusicId = followsMusicId;
+			AlwaysFollow = alwaysFollow;
+		}
+	}
 }

@@ -1,338 +1,278 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
+using System.Threading;
+using ClassicalMusicMod.Common.Configs;
 using ClassicalMusicMod.Common.Data;
-using Microsoft.Xna.Framework.Audio;
-using Newtonsoft.Json;
+using log4net;
 using Terraria;
 using Terraria.Audio;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace ClassicalMusicMod.Common.Systems
 {
-    public class MusicReplacementSystem : ModSystem
-    {
-        public const string ConfigFileName = "ClassicalMusicMod_TrackMapping.json";
+	/// <summary>
+	/// Swaps vanilla music for the mod's songs.
+	/// <para/>
+	/// HOW IT WORKS (v1.1+)
+	/// <br/>Every song in Assets/Music is already registered by tModLoader as a normal modded music track
+	/// (the same way boss mods add their music). Each update, vanilla first decides which track it wants
+	/// (<see cref="Main.newMusic"/>). Just before that choice takes effect, this system checks whether it's a
+	/// vanilla track we replace, and if so points <see cref="Main.newMusic"/> at our song's music slot.
+	/// The game's own code then plays, fades and loops it like any other track.
+	/// <para/>
+	/// Why this replaced the v1.0 approach (overwriting entries in the game's internal AudioTracks array with reflection):
+	/// <br/>- On unload, v1.0 disposed its tracks but left them in the game's array and never put the vanilla
+	///   tracks back. After disabling, rebuilding or reloading the mod, the game was left holding destroyed
+	///   tracks, which caused silence or crashes.
+	/// <br/>- Vanilla rebuilds that array whenever resource packs are applied (at startup, when its music finishes
+	///   loading, and when the player changes packs) and calls Dispose() on any track it didn't create, ours included.
+	/// <br/>- Each song was copied fully into RAM (twice if it was used for two slots), and fresh copies were made
+	///   every time a world was left. Now tModLoader streams each song once, and closes it when the mod unloads.
+	/// <br/>- Two slots that share a song (e.g. Rain and Monsoon) now carry on smoothly instead of restarting.
+	/// </summary>
+	public class MusicReplacementSystem : ModSystem
+	{
+		/// <summary>
+		/// Lookup table: index = vanilla music ID, value = modded music slot to play instead (0 = don't replace).
+		/// It's rebuilt as a whole new array whenever settings change and swapped in with one write, so the audio code
+		/// (main thread) never sees a half-built table while the mod is loading on another thread.
+		/// </summary>
+		private static int[] _redirects;
 
-        private static string ConfigPath =>
-            Path.Combine(Main.SavePath, "ModConfigs", ConfigFileName);
+		/// <summary>Song -> modded music slot. Null until the mod has finished loading.</summary>
+		private static Dictionary<Song, int> _songSlots;
 
-        private TrackMappingConfig _config;
+		// Which vanilla track was replaced on the most recent audio update, and by what.
+		// Only touched on the main thread. Used to keep Music Box recording working.
+		private static int _lastVanillaMusic = -1;
+		private static int _lastRedirectTarget = -1;
 
-        private readonly Dictionary<short, IAudioTrack> _swappedTracks = new();
-        private FieldInfo _audioTracksField;
+		private static ILog _logger;
+		private static bool _hookErrorLogged;
 
-        public override void Load()
-        {
-            if (Main.dedServ)
-                return;
+		public override void Load()
+		{
+			if (Main.dedServ)
+				return;
 
-            _config = LoadOrCreateConfig();
-        }
+			_logger = Mod.Logger;
 
-        public override void PostSetupContent()
-        {
-            ApplyAllTracks();
-        }
+			// tModLoader removes these hooks automatically when the mod unloads (MonoModHooks.RemoveAll).
+			On_LegacyAudioSystem.UpdateMisc += RedirectMusic;
+			On_Player.ApplyEquipFunctional += KeepMusicBoxRecordingVanillaTracks;
+		}
 
-        public override void OnWorldUnload()
-        {
-            ApplyAllTracks();
-        }
+		public override void PostSetupContent()
+		{
+			if (Main.dedServ)
+				return;
 
-        private void ApplyAllTracks()
-        {
-            if (Main.dedServ || _config == null)
-                return;
+			// Every music file is registered by now, so we can look up each song's music slot.
+			_songSlots = FindSongSlots();
 
-            foreach (TrackMappingEntry entry in _config.Tracks)
-            {
-                if (!entry.Enabled || string.IsNullOrWhiteSpace(entry.File))
-                    continue;
+			// One-time import of the v1.0.x JSON file, if this player still has one.
+			LegacyConfigImporter.TryImport(Mod, MusicConfig.Instance);
 
-                if (!TrackCatalog.Definitions.TryGetValue(entry.Key, out short vanillaMusicId))
-                {
-                    Mod.Logger.Warn($"[ClassicalMusicMod] Unknown track key '{entry.Key}' in {ConfigFileName} - skipping. " +
-                        "Check for typos, or see TrackCatalog in the mod source for valid keys.");
-                    continue;
-                }
+			ApplyConfig(MusicConfig.Instance);
+		}
 
-                string assetPath = "Assets/Music/" + entry.File;
+		public override void Unload()
+		{
+			Volatile.Write(ref _redirects, null);
+			_songSlots = null;
+			_lastVanillaMusic = -1;
+			_lastRedirectTarget = -1;
+			_hookErrorLogged = false;
+			_logger = null;
+		}
 
-                try
-                {
-                    ReplaceVanillaTrackDirectly(vanillaMusicId, assetPath, entry.Key);
-                }
-                catch (Exception ex)
-                {
-                    Mod.Logger.Error($"[ClassicalMusicMod] Failed to replace '{entry.Key}' (file '{entry.File}') - " +
-                        "vanilla music will play for this slot instead, other tracks are unaffected. Error details:", ex);
-                }
-            }
-        }
+		/// <summary>
+		/// Rebuilds the lookup table from the config. Called after loading and whenever the player saves the config.
+		/// Safe to call at any time. It does nothing until the mod has finished loading.
+		/// </summary>
+		public static void ApplyConfig(MusicConfig config)
+		{
+			Dictionary<Song, int> songSlots = _songSlots;
 
-        public override void Unload()
-        {
-            foreach (IAudioTrack track in _swappedTracks.Values)
-            {
-                try
-                {
-                    track?.Dispose();
-                }
-                catch (Exception ex)
-                {
-                    Mod.Logger.Warn("[ClassicalMusicMod] Error disposing a track during unload: " + ex);
-                }
-            }
+			if (config == null || songSlots == null)
+				return;
 
-            _swappedTracks.Clear();
-            _audioTracksField = null;
-            _config = null;
-        }
+			int[] table = BuildRedirectTable(config, songSlots, out int replacedCount);
+			Volatile.Write(ref _redirects, table);
 
-        public override void PostUpdateTime()
-        {
-            if (Main.dedServ || _swappedTracks.Count == 0 || _audioTracksField == null)
-                return;
+			_logger?.Info(config.EnableMod
+				? $"[ClassicalMusicMod] Music settings applied: {replacedCount} vanilla tracks will play classical music."
+				: "[ClassicalMusicMod] Music settings applied: the mod is switched off in its config, so vanilla music plays.");
+		}
 
-            if (Main.audioSystem is not LegacyAudioSystem legacyAudioSystem)
-                return;
+		private static int[] BuildRedirectTable(MusicConfig config, Dictionary<Song, int> songSlots, out int replacedCount)
+		{
+			// Only vanilla IDs (0 to MusicID.Count - 1) are ever redirected. Modded tracks from other mods are left alone.
+			int[] table = new int[MusicID.Count];
+			replacedCount = 0;
 
-            if (_audioTracksField.GetValue(legacyAudioSystem) is not IAudioTrack[] tracks)
-                return;
+			if (!config.EnableMod)
+				return table;
 
-            if (Main.gameMenu)
-            {
-                try
-                {
-                    short intendedMusic = (short)MenuLoader.CurrentMenu.Music;
+			foreach (TrackDefinition track in TrackCatalog.Tracks)
+			{
+				Song song = track.Get(config);
 
-                    if (_swappedTracks.ContainsKey(intendedMusic))
-                        Main.curMusic = intendedMusic;
-                }
-                catch
-                {
-                }
-            }
+				if (song != Song.Vanilla && songSlots.TryGetValue(song, out int slot))
+					table[track.MusicId] = slot;
+			}
 
-            foreach (KeyValuePair<short, IAudioTrack> pair in _swappedTracks)
-            {
-                short vanillaMusicId = pair.Key;
-                IAudioTrack ourTrack = pair.Value;
+			// Alternates borrow from the main tracks, so this must run after the loop above.
+			foreach (AlternateTrack alternate in TrackCatalog.AlternateTracks)
+			{
+				if (alternate.AlwaysFollow || config.ReplaceAlternateTracks)
+					table[alternate.MusicId] = table[alternate.FollowsMusicId];
+			}
 
-                if (vanillaMusicId < 0 || vanillaMusicId >= tracks.Length)
-                    continue;
+			foreach (int slot in table)
+			{
+				if (slot > 0)
+					replacedCount++;
+			}
 
-                if (Main.curMusic == vanillaMusicId && !ReferenceEquals(tracks[vanillaMusicId], ourTrack))
-                {
-                    try
-                    {
-                        tracks[vanillaMusicId] = ourTrack;
-                        ourTrack.Play();
-                    }
-                    catch
-                    {
-                        // If this fails one frame, it'll simply try again next frame.
-                    }
-                }
-            }
-        }
+			return table;
+		}
 
-        private void ReplaceVanillaTrackDirectly(short vanillaMusicId, string assetPath, string keyForLogging)
-        {
-            if (Main.audioSystem is not LegacyAudioSystem legacyAudioSystem)
-            {
-                Mod.Logger.Warn($"[ClassicalMusicMod] Could not replace '{keyForLogging}': audio system unavailable.");
-                return;
-            }
+		/// <summary>Finds the music slot tModLoader gave each bundled song, and logs any file that's missing or unused.</summary>
+		private Dictionary<Song, int> FindSongSlots()
+		{
+			var slots = new Dictionary<Song, int>();
+			var expectedFiles = new HashSet<string>(StringComparer.Ordinal);
 
-            int customSlot = MusicLoader.GetMusicSlot(Mod, assetPath);
-            if (customSlot <= 0)
-            {
-                Mod.Logger.Warn($"[ClassicalMusicMod] Could not find music file for '{keyForLogging}' at " +
-                    $"'{assetPath}'. Check that the .ogg/.mp3/.wav file exists under Assets/Music and that the " +
-                    "filename in your JSON config matches exactly (no extension).");
-                return;
-            }
+			foreach (KeyValuePair<Song, string> pair in SongLibrary.FileNames)
+			{
+				string assetPath = SongLibrary.MusicFolder + pair.Value;
+				expectedFiles.Add(assetPath);
 
-            IAudioTrack customTrack;
+				int slot = MusicLoader.GetMusicSlot(Mod, assetPath);
 
-            try
-            {
-                customTrack = LoadIndependentAudioTrack(assetPath);
-            }
-            catch (Exception ex)
-            {
-                Mod.Logger.Warn($"[ClassicalMusicMod] Independent load failed for '{keyForLogging}', " +
-                    "falling back to a shared track instance (may not play correctly). Error details: " + ex);
-                customTrack = MusicLoader.GetMusic(Mod, assetPath);
-            }
+				if (slot > 0)
+				{
+					slots[pair.Key] = slot;
+				}
+				else
+				{
+					Mod.Logger.Warn($"[ClassicalMusicMod] Song '{pair.Key}' expects the file '{assetPath}' (.ogg, .mp3 or .wav), " +
+						"but it isn't in the mod. Tracks set to this song will play vanilla music. " +
+						"Check that the file name in SongLibrary.cs matches the file exactly (it is case-sensitive).");
+				}
+			}
 
-            if (customTrack == null)
-            {
-                Mod.Logger.Warn($"[ClassicalMusicMod] Music file for '{keyForLogging}' was found but failed to load.");
-                return;
-            }
+			// Developer help: point out music files that were packed into the mod but can't be chosen anywhere.
+			List<string> packedFiles = Mod.GetFileNames();
 
-            _audioTracksField ??= typeof(LegacyAudioSystem).GetField("AudioTracks",
-                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            FieldInfo field = _audioTracksField;
+			if (packedFiles != null)
+			{
+				foreach (string file in packedFiles)
+				{
+					string normalized = file.Replace('\\', '/');
 
-            if (field == null)
-            {
-                Mod.Logger.Warn("[ClassicalMusicMod] Could not locate the internal AudioTracks field on " +
-                    "LegacyAudioSystem - this tModLoader version may have changed internally. " +
-                    $"'{keyForLogging}' will keep playing the vanilla track.");
-                return;
-            }
+					if (!normalized.StartsWith(SongLibrary.MusicFolder, StringComparison.Ordinal))
+						continue;
 
-            if (field.GetValue(legacyAudioSystem) is not IAudioTrack[] tracks || vanillaMusicId >= tracks.Length)
-            {
-                Mod.Logger.Warn($"[ClassicalMusicMod] AudioTracks array was in an unexpected state - " +
-                    $"'{keyForLogging}' was not replaced.");
-                return;
-            }
+					string extension = Path.GetExtension(normalized).ToLowerInvariant();
+					if (extension != ".ogg" && extension != ".mp3" && extension != ".wav")
+						continue;
 
-            IAudioTrack oldTrack = tracks[vanillaMusicId];
-            tracks[vanillaMusicId] = customTrack;
-            _swappedTracks[vanillaMusicId] = customTrack;
+					string withoutExtension = normalized.Substring(0, normalized.Length - extension.Length);
 
-            if (Main.curMusic == vanillaMusicId)
-            {
-                IAudioTrack trackToStop = oldTrack;
-                IAudioTrack trackToPlay = customTrack;
+					if (!expectedFiles.Contains(withoutExtension))
+					{
+						Mod.Logger.Info($"[ClassicalMusicMod] '{normalized}' is in the mod but isn't listed in SongLibrary.cs, " +
+							"so it can't be picked in the config yet.");
+					}
+				}
+			}
 
-                try
-                {
-                    trackToStop?.Stop(AudioStopOptions.Immediate);
-                    trackToPlay.Play();
-                }
-                catch (System.Threading.ThreadStateException)
-                {
-                    try
-                    {
-                        Main.RunOnMainThread(() => {
-                            trackToStop?.Stop(AudioStopOptions.Immediate);
-                            trackToPlay.Play();
-                        }).GetAwaiter().GetResult();
-                    }
-                    catch (Exception ex)
-                    {
-                        Mod.Logger.Warn($"[ClassicalMusicMod] Could not force an immediate handoff for " +
-                            $"'{keyForLogging}' - it should still pick up correctly the next time this screen " +
-                            "is reached fresh (e.g. after a restart). Error details: " + ex);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Mod.Logger.Warn($"[ClassicalMusicMod] Could not force an immediate handoff for " +
-                        $"'{keyForLogging}' - it should still pick up correctly the next time this screen " +
-                        "is reached fresh (e.g. after a restart). Error details: " + ex);
-                }
-            }
-        }
+			return slots;
+		}
 
-        private IAudioTrack LoadIndependentAudioTrack(string assetPath)
-        {
-            string fullKey = $"{Mod.Name}/{assetPath}";
+		/// <summary>
+		/// Hook on the call vanilla makes right before "curMusic = newMusic" in Main.UpdateAudio.
+		/// This runs every update, on the main menu as well as in-game, so menu music is covered too.
+		/// </summary>
+		private static void RedirectMusic(On_LegacyAudioSystem.orig_UpdateMisc orig, LegacyAudioSystem self)
+		{
+			try
+			{
+				RedirectNewMusic(self);
+			}
+			catch (Exception ex)
+			{
+				// Never let an error escape into Main.UpdateAudio. Vanilla counts audio errors and mutes all music after 100.
+				_lastRedirectTarget = -1;
 
-            foreach (string ext in new[] { ".ogg", ".mp3", ".wav" })
-            {
-                byte[] data;
+				if (!_hookErrorLogged)
+				{
+					_hookErrorLogged = true;
+					_logger?.Error("[ClassicalMusicMod] Error while choosing music. Vanilla music will play where this happens. " +
+						"(Logged once.)", ex);
+				}
+			}
 
-                try
-                {
-                    using Stream archiveStream = ModContent.OpenRead($"tmod:{fullKey}{ext}", newFileStream: true);
-                    using var buffer = new MemoryStream();
-                    archiveStream.CopyTo(buffer);
-                    data = buffer.ToArray();
-                }
-                catch (IOException)
-                {
-                    continue; 
-                }
+			orig(self);
+		}
 
-                var memoryStream = new MemoryStream(data);
+		private static void RedirectNewMusic(LegacyAudioSystem audio)
+		{
+			_lastRedirectTarget = -1;
 
-                return ext switch
-                {
-                    ".ogg" => new OGGAudioTrack(memoryStream),
-                    ".mp3" => new MP3AudioTrack(memoryStream),
-                    ".wav" => new WAVAudioTrack(memoryStream),
-                    _ => null
-                };
-            }
+			int[] table = Volatile.Read(ref _redirects);
+			int vanillaMusic = Main.newMusic;
 
-            return null;
-        }
+			if (table == null || vanillaMusic <= 0 || vanillaMusic >= table.Length)
+				return;
 
-        private TrackMappingConfig LoadOrCreateConfig()
-        {
-            string path = ConfigPath;
+			int target = table[vanillaMusic];
 
-            try
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
+			if (target <= 0)
+				return;
 
-                if (!File.Exists(path))
-                {
-                    TrackMappingConfig defaultConfig = LoadBundledDefaultConfig() ?? BuildEmptyDefaultConfig();
-                    File.WriteAllText(path, JsonConvert.SerializeObject(defaultConfig, Formatting.Indented));
-                    Mod.Logger.Info($"[ClassicalMusicMod] Created default config at {path}. " +
-                        "Edit it and reload the mod (or restart) to hear your music.");
-                    return defaultConfig;
-                }
+			// Make sure the slot really exists right now (it always should, but mod loading/unloading resizes these arrays).
+			IAudioTrack[] tracks = audio?.AudioTracks;
 
-                string json = File.ReadAllText(path);
-                TrackMappingConfig loaded = JsonConvert.DeserializeObject<TrackMappingConfig>(json);
+			if (tracks == null || target >= tracks.Length || target >= Main.musicFade.Length || tracks[target] == null)
+				return;
 
-                if (loaded?.Tracks == null)
-                {
-                    Mod.Logger.Warn($"[ClassicalMusicMod] {ConfigFileName} was empty or invalid JSON - using vanilla music only.");
-                    return BuildEmptyDefaultConfig();
-                }
+			Main.newMusic = target;
+			_lastVanillaMusic = vanillaMusic;
+			_lastRedirectTarget = target;
+		}
 
-                return loaded;
-            }
-            catch (Exception ex)
-            {
-                Mod.Logger.Error($"[ClassicalMusicMod] Failed to read or create {ConfigFileName} - " +
-                    "using vanilla music only. Error details:", ex);
-                return BuildEmptyDefaultConfig();
-            }
-        }
-        private TrackMappingConfig LoadBundledDefaultConfig()
-        {
-            try
-            {
-                using Stream stream = ModContent.OpenRead($"tmod:{Mod.Name}/Assets/DefaultTrackMapping.json", newFileStream: true);
-                using var reader = new StreamReader(stream);
-                string json = reader.ReadToEnd();
-                TrackMappingConfig config = JsonConvert.DeserializeObject<TrackMappingConfig>(json);
-                return config?.Tracks != null ? config : null;
-            }
-            catch
-            {
-                return null; // no bundled default shipped with this build. caller falls back
-            }
-        }
+		/// <summary>
+		/// A blank Music Box records whatever track is playing by reading <see cref="Main.curMusic"/>.
+		/// Since that now holds our modded slot, vanilla wouldn't know which box to make. For the moment the
+		/// recording code runs, this shows it the original vanilla track ID instead, so you still get e.g.
+		/// "Music Box (Overworld Day)", which then plays the classical song.
+		/// </summary>
+		private static void KeepMusicBoxRecordingVanillaTracks(On_Player.orig_ApplyEquipFunctional orig, Player self, Item currentItem, bool hideVisual)
+		{
+			if (currentItem != null && currentItem.type == ItemID.MusicBox
+				&& _lastRedirectTarget > 0 && _lastVanillaMusic > 0 && Main.curMusic == _lastRedirectTarget)
+			{
+				int playingMusic = Main.curMusic;
+				Main.curMusic = _lastVanillaMusic;
 
-        private static TrackMappingConfig BuildEmptyDefaultConfig()
-        {
-            var config = new TrackMappingConfig();
+				try
+				{
+					orig(self, currentItem, hideVisual);
+				}
+				finally
+				{
+					Main.curMusic = playingMusic;
+				}
 
-            foreach (string key in TrackCatalog.Definitions.Keys)
-            {
-                config.Tracks.Add(new TrackMappingEntry
-                {
-                    Key = key,
-                    File = "",
-                    Enabled = false
-                });
-            }
+				return;
+			}
 
-            return config;
-        }
-    }
+			orig(self, currentItem, hideVisual);
+		}
+	}
 }

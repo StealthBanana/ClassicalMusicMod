@@ -1,0 +1,9 @@
+Version 1.1.0
+- New in-game settings menu (Settings > Mod Configuration > Classical Music, or Workshop > Manage Mods > Mod Configuration): pick a song or vanilla music for every track, plus a master on/off switch. Changes apply instantly.
+- Old JSON settings are imported automatically the first time this version runs.
+- Fixed the main menu switching back to vanilla music.
+- Fixed music going silent or crashing after reloading, rebuilding or disabling the mod.
+- Alternate and Otherworldly tracks now play the matching classical song instead of vanilla music (can be turned off).
+- Music Boxes can record replaced tracks again.
+- Much lower memory use: songs are streamed once instead of being copied into memory for every track.
+- Tracks that share a song (like Rain and Monsoon) now continue smoothly instead of restarting.

@@ -1,1 +1,602 @@
+# Text for the in-game config menu. tModLoader reads this automatically.
+# Song names are under "Song" at the bottom. To rename how a song appears in-game, change its Label.
 
+Configs: {
+	MusicConfig: {
+		DisplayName: Classical Music
+
+		Headers: {
+			General: General
+			Surface: Surface Biomes
+			Underground: Underground & Caves
+			WeatherAndSky: Weather & Sky
+			Events: Events & Invasions
+			Bosses: Bosses
+			TownAndMenus: Town & Menus
+		}
+
+		EnableMod: {
+			Label: Enable classical music
+			Tooltip: Turn this off to hear the normal vanilla soundtrack without disabling the mod. Takes effect as soon as you save.
+		}
+
+		ReplaceAlternateTracks: {
+			Label: Replace alternate & Otherworldly tracks
+			Tooltip: When on, alternate versions of a track (alternate day/underground themes, Don't Dig Up remix, and the Otherworldly soundtrack) play the same song as the main track. When off, they play vanilla music.
+		}
+
+		OverworldDay: {
+			Label: Overworld Day
+			Tooltip: Surface during the day.
+		}
+
+		Night: {
+			Label: Night
+			Tooltip: Surface at night.
+		}
+
+		WindyDay: {
+			Label: Windy Day
+			Tooltip: Surface on windy days.
+		}
+
+		TheHallow: {
+			Label: The Hallow
+			Tooltip: Surface Hallow.
+		}
+
+		Corruption: {
+			Label: The Corruption
+			Tooltip: Surface Corruption.
+		}
+
+		Crimson: {
+			Label: The Crimson
+			Tooltip: Surface Crimson.
+		}
+
+		Desert: {
+			Label: Desert
+			Tooltip: Surface desert.
+		}
+
+		Ocean: {
+			Label: Ocean (day)
+			Tooltip: Ocean during the day.
+		}
+
+		OceanNight: {
+			Label: Ocean (night)
+			Tooltip: Ocean at night.
+		}
+
+		Jungle: {
+			Label: Jungle (day)
+			Tooltip: Surface jungle during the day.
+		}
+
+		JungleNight: {
+			Label: Jungle (night)
+			Tooltip: Surface jungle at night.
+		}
+
+		Snow: {
+			Label: Snow
+			Tooltip: Surface snow biome.
+		}
+
+		Mushrooms: {
+			Label: Glowing Mushroom
+			Tooltip: Glowing mushroom biome.
+		}
+
+		Graveyard: {
+			Label: Graveyard
+			Tooltip: Graveyard biome (lots of tombstones).
+		}
+
+		Space: {
+			Label: Space (night)
+			Tooltip: Space at night.
+		}
+
+		SpaceDay: {
+			Label: Space (day)
+			Tooltip: Space during the day.
+		}
+
+		Underground: {
+			Label: Underground
+			Tooltip: Underground and caverns.
+		}
+
+		UndergroundCorruption: {
+			Label: Underground Corruption
+			Tooltip: ""
+		}
+
+		UndergroundCrimson: {
+			Label: Underground Crimson
+			Tooltip: ""
+		}
+
+		UndergroundHallow: {
+			Label: Underground Hallow
+			Tooltip: ""
+		}
+
+		UndergroundDesert: {
+			Label: Underground Desert
+			Tooltip: ""
+		}
+
+		JungleUnderground: {
+			Label: Underground Jungle
+			Tooltip: ""
+		}
+
+		Ice: {
+			Label: Underground Snow (Ice)
+			Tooltip: Underground snow / ice biome.
+		}
+
+		Shimmer: {
+			Label: Aether (Shimmer)
+			Tooltip: ""
+		}
+
+		Dungeon: {
+			Label: Dungeon
+			Tooltip: ""
+		}
+
+		Temple: {
+			Label: Jungle Temple
+			Tooltip: Lihzahrd temple.
+		}
+
+		Hell: {
+			Label: The Underworld
+			Tooltip: ""
+		}
+
+		Rain: {
+			Label: Rain
+			Tooltip: ""
+		}
+
+		MorningRain: {
+			Label: Morning Rain
+			Tooltip: Rain in the morning.
+		}
+
+		Monsoon: {
+			Label: Monsoon
+			Tooltip: Heavy rain / storms.
+		}
+
+		Sandstorm: {
+			Label: Sandstorm
+			Tooltip: ""
+		}
+
+		Eerie: {
+			Label: Blood Moon
+			Tooltip: ""
+		}
+
+		Eclipse: {
+			Label: Solar Eclipse
+			Tooltip: ""
+		}
+
+		SlimeRain: {
+			Label: Slime Rain
+			Tooltip: ""
+		}
+
+		GoblinInvasion: {
+			Label: Goblin Army
+			Tooltip: ""
+		}
+
+		PirateInvasion: {
+			Label: Pirate Invasion
+			Tooltip: ""
+		}
+
+		OldOnesArmy: {
+			Label: Old One's Army
+			Tooltip: ""
+		}
+
+		PumpkinMoon: {
+			Label: Pumpkin Moon
+			Tooltip: ""
+		}
+
+		FrostMoon: {
+			Label: Frost Moon
+			Tooltip: ""
+		}
+
+		MartianMadness: {
+			Label: Martian Madness
+			Tooltip: ""
+		}
+
+		TheTowers: {
+			Label: Celestial Pillars
+			Tooltip: Lunar Events (the four pillars).
+		}
+
+		Boss1: {
+			Label: Boss 1
+			Tooltip: Eye of Cthulhu, King Slime, Eater of Worlds, Skeletron, Skeletron Prime, and any boss that has no theme of its own.
+		}
+
+		Boss2: {
+			Label: Boss 2
+			Tooltip: Wall of Flesh and The Twins.
+		}
+
+		Boss3: {
+			Label: Boss 3
+			Tooltip: Brain of Cthulhu, The Destroyer and the Frost Legion.
+		}
+
+		Boss4: {
+			Label: Boss 4
+			Tooltip: Golem and the Lunatic Cultist.
+		}
+
+		Boss5: {
+			Label: Boss 5
+			Tooltip: Queen Bee.
+		}
+
+		QueenSlime: {
+			Label: Queen Slime
+			Tooltip: ""
+		}
+
+		Deerclops: {
+			Label: Deerclops
+			Tooltip: ""
+		}
+
+		Plantera: {
+			Label: Plantera
+			Tooltip: ""
+		}
+
+		EmpressOfLight: {
+			Label: Empress of Light
+			Tooltip: ""
+		}
+
+		DukeFishron: {
+			Label: Duke Fishron
+			Tooltip: ""
+		}
+
+		LunarBoss: {
+			Label: Moon Lord
+			Tooltip: ""
+		}
+
+		TownDay: {
+			Label: Town (day)
+			Tooltip: In a town (enough town NPCs nearby) during the day.
+		}
+
+		TownNight: {
+			Label: Town (night)
+			Tooltip: In a town (enough town NPCs nearby) at night.
+		}
+
+		MenuMusic: {
+			Label: Main Menu
+			Tooltip: The main menu theme (normally Journey's Beginning).
+		}
+
+		Title: {
+			Label: Classic Title Screen
+			Tooltip: The old title theme, used by the 'Terraria 1.3.5.3' menu style.
+		}
+
+		Credits: {
+			Label: Credits
+			Tooltip: The credits roll (normally Journey's End).
+		}
+	}
+
+	Song: {
+		Tooltip: ""
+
+		Vanilla: {
+			Label: Vanilla (don't replace)
+			Tooltip: Keep Terraria's original music for this track.
+		}
+
+		HungarianDancesNo5: {
+			Label: 21 Hungarian Dances No5
+			Tooltip: ""
+		}
+
+		AMidsummerNightsDream: {
+			Label: A Midsummer Nights Dream
+			Tooltip: ""
+		}
+
+		AllegroConBrio: {
+			Label: Allegro con brio
+			Tooltip: ""
+		}
+
+		ArrivalOfTheQueenOfSheba: {
+			Label: Arrival of the Queen of Sheba
+			Tooltip: ""
+		}
+
+		AveVerumCorpus: {
+			Label: Ave Verum Corpus
+			Tooltip: ""
+		}
+
+		BachPrelude: {
+			Label: Bach Prelude
+			Tooltip: ""
+		}
+
+		BachPreludeAndFugue: {
+			Label: Bach Prelude and Fugue
+			Tooltip: ""
+		}
+
+		CanBeReplacedNotTooGood: {
+			Label: Can Be replaced, not too good
+			Tooltip: ""
+		}
+
+		Cancan: {
+			Label: Cancan
+			Tooltip: ""
+		}
+
+		Canon: {
+			Label: Canon
+			Tooltip: ""
+		}
+
+		CarminaBuranaFortunePlango: {
+			Label: Carmina Burana Fortune Plango
+			Tooltip: ""
+		}
+
+		ChansonDuToreador: {
+			Label: Chanson du Toreador
+			Tooltip: ""
+		}
+
+		ClairDeLune: {
+			Label: Clair De Lune
+			Tooltip: ""
+		}
+
+		DanceOfTheSugarPlumFairy: {
+			Label: Dance of the Sugar Plum Fairy
+			Tooltip: ""
+		}
+
+		DarkIsTheNight: {
+			Label: Dark is the Night
+			Tooltip: ""
+		}
+
+		DiesIrae: {
+			Label: Dies Irae
+			Tooltip: ""
+		}
+
+		DuelOfTheFates: {
+			Label: Duel of the Fates
+			Tooltip: ""
+		}
+
+		EntryOfTheGladiators: {
+			Label: Entry of the Gladiators
+			Tooltip: ""
+		}
+
+		FeeDesLilas: {
+			Label: Fee des Lilas
+			Tooltip: ""
+		}
+
+		FlightOfTheBumblebee: {
+			Label: Flight of the Bumblebee
+			Tooltip: ""
+		}
+
+		FourSeasonsAutumn: {
+			Label: Four Seasons Autumn
+			Tooltip: ""
+		}
+
+		FourSeasonsSummer: {
+			Label: Four Seasons Summer
+			Tooltip: ""
+		}
+
+		FourSeasonsWinter: {
+			Label: Four Seasons Winter
+			Tooltip: ""
+		}
+
+		FromTheNewWorld: {
+			Label: From the New World
+			Tooltip: ""
+		}
+
+		FurElise: {
+			Label: Fur Elise
+			Tooltip: ""
+		}
+
+		GnossienneNo1: {
+			Label: Gnossienne No1
+			Tooltip: ""
+		}
+
+		GymnopedieNo1: {
+			Label: Gymnopedie No1
+			Tooltip: ""
+		}
+
+		HallOfMountainKing: {
+			Label: Hall of Mountain King
+			Tooltip: ""
+		}
+
+		HowlsMovingCastle: {
+			Label: Howls Moving Castle
+			Tooltip: ""
+		}
+
+		LArlesienneFarandole: {
+			Label: L'Arlesienne Farandole
+			Tooltip: ""
+		}
+
+		LaLeconParticuliere: {
+			Label: La Lecon Particuliere
+			Tooltip: ""
+		}
+
+		LeGrandCahier: {
+			Label: Le Grand Cahier
+			Tooltip: ""
+		}
+
+		LeNozzeDiFigaro: {
+			Label: Le Nozze Di Figaro
+			Tooltip: ""
+		}
+
+		MarchaRadetzky: {
+			Label: Marcha Radetzky
+			Tooltip: ""
+		}
+
+		MasqueradeSuiteWaltz: {
+			Label: Masquerade Suite Waltz
+			Tooltip: ""
+		}
+
+		MoonlightSonata: {
+			Label: Moonlight Sonata
+			Tooltip: ""
+		}
+
+		Nocturne: {
+			Label: Nocturne
+			Tooltip: ""
+		}
+
+		NutcrackerMarch: {
+			Label: Nutcracker March
+			Tooltip: ""
+		}
+
+		NutcrackerTrepak: {
+			Label: Nutcracker Trepak
+			Tooltip: ""
+		}
+
+		OFortuna: {
+			Label: O Fortuna
+			Tooltip: ""
+		}
+
+		OldDoll: {
+			Label: Old Doll
+			Tooltip: ""
+		}
+
+		OrchestralSuiteBadinerie: {
+			Label: Orchestral Suite Badinerie
+			Tooltip: ""
+		}
+
+		OvertureAllegroVivo: {
+			Label: Overture Allegro Vivo
+			Tooltip: ""
+		}
+
+		PachelbelCanonInD: {
+			Label: Pachelbel Canon In D
+			Tooltip: ""
+		}
+
+		PaquitaVariation5: {
+			Label: Paquita Variation 5
+			Tooltip: ""
+		}
+
+		RequiemLacrimosa: {
+			Label: Requiem Lacrimosa
+			Tooltip: ""
+		}
+
+		RomeoAndJulietMontagueAndCapulets: {
+			Label: Romeo and Juliet Montague and Capulets
+			Tooltip: ""
+		}
+
+		SpookyPiano: {
+			Label: Spooky Piano
+			Tooltip: ""
+		}
+
+		TarantellaNapoletana: {
+			Label: Tarantella Napoletana
+			Tooltip: ""
+		}
+
+		TheRoyalFireworks: {
+			Label: The Royal Fireworks
+			Tooltip: ""
+		}
+
+		TheWashingtonPost: {
+			Label: The Washington Post
+			Tooltip: ""
+		}
+
+		ToccataAndFugue: {
+			Label: Tocatta and Fugue
+			Tooltip: ""
+		}
+
+		WaltzMusic: {
+			Label: Waltz Music
+			Tooltip: ""
+		}
+
+		WaltzNo19: {
+			Label: Waltz No19
+			Tooltip: ""
+		}
+
+		WaltzNo2: {
+			Label: Waltz No2
+			Tooltip: ""
+		}
+
+		WilliamTellOvertureFinale: {
+			Label: William Tell Overture Finale
+			Tooltip: ""
+		}
+	}
+}

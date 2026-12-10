@@ -1,4 +1,11 @@
 Experience Terraria with a soundtrack of carefully selected (mostly) classical pieces chosen to match each biome, boss, and event!
 
-Note on cross-compatibility: This mod replaces Terraria's vanilla music soundtrack rather than adding new music-selection logic. As a result, it is generally compatible with most content mods, including those that add new biomes, bosses, and events with their own soundtracks. However, compatibility is not guaranteed. Mods that also modify or replace Terraria's vanilla music may conflict, depending on how they implement their music system.
+Features:
+- Replaces the music for biomes, weather, events, bosses, towns, the main menu and the credits.
+- Choose a different song (or the original vanilla music) for every track in-game: Settings > Mod Configuration > Classical Music (in a world), or Workshop > Manage Mods > Mod Configuration (main menu). Changes apply instantly, no reload needed.
+- Alternate and "Otherworldly" versions of tracks follow their main track, so vanilla music doesn't sneak back in.
+- Music Boxes still record and play the replaced tracks.
 
+Cross-compatibility: This mod replaces Terraria's vanilla soundtrack rather than adding new music-selection logic, so it works alongside most content mods, including ones that add biomes, bosses and events with their own music. Mods that also replace vanilla music may conflict, depending on how they do it.
+
+Client-side only: every player picks their own music, and it works in multiplayer.
